@@ -5,23 +5,31 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>JsTetris</title>
         <style>
+            /* The same light and dark background as the main site, https://syu.github.io/ */
             :root {
+                color-scheme: light dark;
+                --bg: #eef3f8;
                 --c1: #83BCD4; --c2: #A4D1E0; --c3: #B1DEE0; --c4: #D6F7D2;
                 --c5: #BEE8B7; --c6: #89AAC0; --c7: #66CDAA;
                 --ink: #2c4a5a;
                 --tile-ink: #2c4a5a;
                 --ink-soft: #5d7c8b;
-                --card: #ffffff;
-                --overlay: rgba(255, 255, 255, .82);
-                --line: #d9ebf0;
-                --radius: 14px;
+                --outline: var(--c3);
+            }
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --bg: #111c2e;
+                    --ink: #eef3f8;
+                    --ink-soft: #a9b8cf;
+                    --outline: #4a5b75;
+                }
             }
             * { box-sizing: border-box; }
             html, body { height: 100%; margin: 0; }
             body {
                 font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
                 color: var(--ink);
-                background: linear-gradient(160deg, #eef7fa 0%, #e6f4f1 55%, #eef8ea 100%);
+                background: var(--bg);
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -31,13 +39,7 @@
 
             /* Inside another page, let that page's background show through.
                Both pages must support the same color schemes, or browsers paint an opaque backdrop. */
-            .embedded { color-scheme: light dark; --overlay: rgba(238, 243, 248, .85); }
-            .embedded body, .embedded .board-card, .embedded #mainCanvas { background: none; }
-            .embedded .board-card { padding: 0; border-radius: 0; box-shadow: none; }
-            @media (prefers-color-scheme: dark) {
-                .embedded { --ink: #eef3f8; --ink-soft: #a9b8cf; --overlay: rgba(17, 28, 46, .85); }
-                .embedded #mainCanvas { border-color: #4a5b75; }
-            }
+            .embedded body { background: none; }
 
             /* A tile mimics the game's "round" block style:
                outer outline, white gap, filled core and a light glint. */
@@ -70,20 +72,13 @@
                 flex-direction: column;
                 align-items: center;
             }
-            .card {
-                background: var(--card);
-                border-radius: var(--radius);
-                box-shadow: 0 6px 20px rgba(60, 110, 130, .12);
-                padding: 12px;
-            }
 
             /* Board */
-            .board-card { padding: 10px; -webkit-user-select: none; user-select: none; }
+            .game-box { -webkit-user-select: none; user-select: none; }
             .board { position: relative; }
             #mainCanvas {
                 display: block;
-                background: #fff;
-                border: 2px solid var(--c3);
+                border: 2px solid var(--outline);
                 border-radius: 8px;
                 touch-action: none; /* swipes move the shape, not the page */
             }
@@ -91,7 +86,7 @@
                 position: absolute;
                 inset: 0;
                 border-radius: 8px;
-                background: var(--overlay);
+                background: color-mix(in srgb, var(--bg) 85%, transparent);
                 backdrop-filter: blur(2px);
                 display: flex;
                 flex-direction: column;
@@ -150,7 +145,7 @@
     </head>
     <body onload="main()">
         <main class="board-column" aria-label="Tetris">
-            <div class="card board-card">
+            <div class="game-box">
                 <div class="status">
                     <span>Lines <strong id="score">0</strong></span>
                     <div class="speed" id="speed">

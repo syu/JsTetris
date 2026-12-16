@@ -73,20 +73,14 @@ class Rgb
     }
 };
 
-// The board is transparent inside another page, which may be dark
-function isOnDark()
-{
-    return document.documentElement.classList.contains("embedded") &&
-           window.matchMedia("(prefers-color-scheme: dark)").matches;
-}
-
 function chooseColor(index) 
 {
     if (Colors)
         return Colors[index];
-    let rgb = Rgb.random();
-    while (isOnDark() && rgb.brightness() < 100) // too dark to see
+    let rgb;
+    do
         rgb = Rgb.random();
+    while (rgb.brightness() < 100 || rgb.brightness() > 220); // hard to see on the dark or the light page
     return rgb.toColor();
 };
 
@@ -681,11 +675,11 @@ function resizeBoard()
 {
     const canvas = document.getElementById("mainCanvas");
     const column = canvas.closest(".board-column");
-    const card = canvas.closest(".board-card");
+    const box = canvas.closest(".game-box");
 
-    const chrome = card.offsetHeight - canvas.clientHeight; // card padding + status line + canvas border
-    const chromeWidth = card.offsetWidth - canvas.clientWidth;
-    const top = card.getBoundingClientRect().top + window.scrollY;
+    const chrome = box.offsetHeight - canvas.clientHeight; // status line + canvas border
+    const chromeWidth = box.offsetWidth - canvas.clientWidth;
+    const top = box.getBoundingClientRect().top + window.scrollY;
     const availableHeight = window.innerHeight - top - chrome - 16;
     const availableWidth = column.clientWidth - chromeWidth;
 

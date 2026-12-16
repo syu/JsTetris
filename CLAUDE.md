@@ -2,10 +2,10 @@
 
 ## Check every change on the main site too
 
-https://syu.github.io/ (it redirects to simpleyetuseful.com) shows this game in an iframe, where it
-looks different from the standalone page: transparent background, no card, its own light and dark
-colors. After every change to the game, check that it works and looks right there as well as in
-`FirstJs.html`.
+https://syu.github.io/ (it redirects to simpleyetuseful.com) shows this game in an iframe, with that
+page's background showing through. `FirstJs.html` uses the same light and dark background colors, so if
+one page changes them, change the other too. After every change to the game, check that it works and
+looks right there as well as in `FirstJs.html`.
 
 - **Before pushing:** the live site still has the old version. Start the `site` preview from
   `.claude/launch.json`, which serves the local `../syu.github.io` page with this working copy of the
