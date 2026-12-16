@@ -58,6 +58,11 @@ class Rgb
         return rgb.toColor();
     }
 
+    brightness()
+    {
+        return 0.299*this.r + 0.587*this.g + 0.114*this.b;
+    }
+
     static random()
     {
         let result = new Rgb();
@@ -68,13 +73,21 @@ class Rgb
     }
 };
 
+// The board is transparent inside another page, which may be dark
+function isOnDark()
+{
+    return document.documentElement.classList.contains("embedded") &&
+           window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
 function chooseColor(index) 
 {
     if (Colors)
         return Colors[index];
-    let color = Rgb.random().toColor();
-    // console.log("color:", color);
-    return color
+    let rgb = Rgb.random();
+    while (isOnDark() && rgb.brightness() < 100) // too dark to see
+        rgb = Rgb.random();
+    return rgb.toColor();
 };
 
 class Point
@@ -338,8 +351,7 @@ class Board
     }
     draw(ctx)
     {
-        ctx.fillStyle = EmptyColor;
-        ctx.fillRect(
+        ctx.clearRect(
             0,
             0,
             this.size.x*Scale,

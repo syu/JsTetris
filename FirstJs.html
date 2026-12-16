@@ -9,8 +9,10 @@
                 --c1: #83BCD4; --c2: #A4D1E0; --c3: #B1DEE0; --c4: #D6F7D2;
                 --c5: #BEE8B7; --c6: #89AAC0; --c7: #66CDAA;
                 --ink: #2c4a5a;
+                --tile-ink: #2c4a5a;
                 --ink-soft: #5d7c8b;
                 --card: #ffffff;
+                --overlay: rgba(255, 255, 255, .82);
                 --line: #d9ebf0;
                 --radius: 14px;
             }
@@ -27,8 +29,15 @@
                 gap: 16px;
             }
 
-            /* Inside another page, let that page's background show through */
-            .embedded body { background: none; }
+            /* Inside another page, let that page's background show through.
+               Both pages must support the same color schemes, or browsers paint an opaque backdrop. */
+            .embedded { color-scheme: light dark; --overlay: rgba(238, 243, 248, .85); }
+            .embedded body, .embedded .board-card, .embedded #mainCanvas { background: none; }
+            .embedded .board-card { padding: 0; border-radius: 0; box-shadow: none; }
+            @media (prefers-color-scheme: dark) {
+                .embedded { --ink: #eef3f8; --ink-soft: #a9b8cf; --overlay: rgba(17, 28, 46, .85); }
+                .embedded #mainCanvas { border-color: #4a5b75; }
+            }
 
             /* A tile mimics the game's "round" block style:
                outer outline, white gap, filled core and a light glint. */
@@ -43,7 +52,7 @@
                 box-shadow: inset 0 0 0 2px #fff;
                 border-radius: 6px;
                 font-weight: 700;
-                color: var(--ink);
+                color: var(--tile-ink);
             }
             .tile::before {
                 content: "";
@@ -82,7 +91,7 @@
                 position: absolute;
                 inset: 0;
                 border-radius: 8px;
-                background: rgba(255, 255, 255, .82);
+                background: var(--overlay);
                 backdrop-filter: blur(2px);
                 display: flex;
                 flex-direction: column;
@@ -121,7 +130,7 @@
             .level-up { animation: level-up .7s ease-out; }
 
             /* Buttons */
-            button { font: inherit; color: inherit; cursor: pointer; }
+            button { font: inherit; cursor: pointer; }
             .btn {
                 --c: var(--c3);
                 padding: 8px 14px;
