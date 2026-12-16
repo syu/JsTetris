@@ -442,6 +442,7 @@ class Game
         this.shape = Shapes[index].clone();
         this.shape.color = chooseColor(index);
         this.shape.move(new Point(4, 0))
+        this.shapeId = Symbol(); // moving replaces this.shape, the id stays
     }
 
     rotate(direction)
@@ -505,11 +506,26 @@ var game = null;
 var ctx = null;
 var timer = null;
 var shownLevel = 1;
-var baseLevel = 1; // speed picked with the slider
-var baseScore = 0; // lines already cleared when it was picked
+var baseLevel = 1; // speed picked with the slider or set for the next round
+var baseScore = 0; // lines already cleared when it was set
+var roundsEnded = 0;
 
 const LinesPerLevel = 5;
 const MaxLevel = 10;
+const RoundSpeedDrop = 2; // the next round starts this much slower
+
+const QuickTouch = 300; // ms; a longer touch is a drag, not a tap or a drop swipe
+const TapDistance = 10; // px the finger may slip during a tap
+const DropDistance = 40; // px of a quick swipe down that drops the shape
+
+// Shown in turn when a round ends; \u00a0 keeps the answer on one line on narrow boards
+const RoundEndings = [
+    { title: "Game over? Not\u00a0today!",   button: "Next round" },
+    { title: "The end? As\u00a0if!",         button: "Keep going" },
+    { title: "Full board? No\u00a0problem!", button: "Clear it" },
+    { title: "Done already? No\u00a0way!",   button: "Next round" },
+    { title: "That was getting good!",  button: "Keep rolling" },
+];
 
 function currentLevel()
 {
@@ -581,23 +597,70 @@ function runCommand(kind, name)
         setPalette(name);
     else if (kind == "style")
         setStyle(name);
-    else if (kind == "command" && name == "restart")
-        startGame();
+    else if (kind == "command" && name == "next-round")
+        startRound();
     else if (kind == "command" && name == "speed")
         toggleSpeedSlider(document.getElementById("speedSlider").hidden);
+}
+
+// Tap to rotate, drag to move the shape cell by cell, swipe down quickly to drop it
+function setupTouch()
+{
+    const canvas = document.getElementById("mainCanvas");
+    let touch = null;
+
+    canvas.addEventListener("pointerdown", (e) => {
+        if (e.pointerType == "mouse" || touch) // one finger at a time
+            return;
+        touch = { id: e.pointerId, startX: e.clientX, startY: e.clientY, startTime: e.timeStamp,
+                  x: e.clientX, y: e.clientY, // where the last step was made
+                  shapeId: game.shapeId };
+    });
+
+    // A touch controls only the shape it began with, so the next one isn't moved by accident
+    const isActive = (e) => e.pointerId == touch?.id && touch.shapeId == game.shapeId;
+
+    const release = (e) => {
+        if (e.pointerId == touch?.id)
+            touch = null;
+    };
+
+    canvas.addEventListener("pointermove", (e) => {
+        if (!isActive(e))
+            return;
+        const dx = e.clientX - touch.x;
+        const dy = e.clientY - touch.y;
+        const sideways = Math.abs(dx) > Math.abs(dy);
+        const distance = sideways ? Math.abs(dx) : dy;
+        const steps = Math.floor(distance / Scale);
+        if (steps < 1)
+            return;
+        for (let i = 0; i < steps; ++i)
+            runCommand("action", !sideways ? "down" : dx < 0 ? "left" : "right");
+        // Keep the rest of the distance, but forget the drift along the other axis
+        touch.x = e.clientX - (sideways ? dx % Scale : 0);
+        touch.y = e.clientY - (sideways ? 0 : dy % Scale);
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+        if (isActive(e) && e.timeStamp - touch.startTime < QuickTouch)
+        {
+            const dx = Math.abs(e.clientX - touch.startX);
+            const dy = e.clientY - touch.startY;
+            if (Math.max(dx, Math.abs(dy)) < TapDistance)
+                runCommand("action", "rotate");
+            else if (dy >= DropDistance && dy > 2 * dx)
+                runCommand("action", "drop");
+        }
+        release(e);
+    });
+    canvas.addEventListener("pointercancel", release);
 }
 
 function updateStatus()
 {
     const level = currentLevel();
     document.getElementById("score").textContent = game.board.score;
-    const overlay = document.getElementById("overlay");
-    if (overlay.hidden) // keep the final result if the speed is changed after the game
-    {
-        document.getElementById("finalScore").textContent = game.board.score;
-        document.getElementById("finalLevel").textContent = level;
-    }
-    overlay.hidden = !game.ended;
 
     const button = document.getElementById("level");
     button.textContent = level;
@@ -619,13 +682,11 @@ function resizeBoard()
     const canvas = document.getElementById("mainCanvas");
     const column = canvas.closest(".board-column");
     const card = canvas.closest(".board-card");
-    const touch = document.getElementById("touch");
 
     const chrome = card.offsetHeight - canvas.clientHeight; // card padding + status line + canvas border
     const chromeWidth = card.offsetWidth - canvas.clientWidth;
-    const touchHeight = touch.offsetHeight ? touch.offsetHeight + 12 : 0;
     const top = card.getBoundingClientRect().top + window.scrollY;
-    const availableHeight = window.innerHeight - top - chrome - touchHeight - 16;
+    const availableHeight = window.innerHeight - top - chrome - 16;
     const availableWidth = column.clientWidth - chromeWidth;
 
     Scale = Math.max(12, Math.floor(Math.min(availableWidth / BoardSize.x, availableHeight / BoardSize.y)));
@@ -641,13 +702,29 @@ function resizeBoard()
         game.draw();
 }
 
-function startGame()
+// Shows the result and sets the next round's speed, which can still be changed with the slider
+function endRound()
+{
+    const level = currentLevel();
+    const ending = RoundEndings[roundsEnded % RoundEndings.length];
+    document.getElementById("endTitle").textContent = ending.title;
+    document.getElementById("nextRound").textContent = ending.button;
+    document.getElementById("finalScore").textContent = game.board.score;
+    document.getElementById("finalLevel").textContent = level;
+    document.getElementById("overlay").hidden = false;
+    roundsEnded++;
+    setSpeed(Math.max(1, level - RoundSpeedDrop));
+}
+
+// Starts with an empty board; the cleared lines add up over the rounds
+function startRound()
 {
     if (timer)
         window.clearTimeout(timer);
+    const total = game ? game.board.score : 0;
     game = new Game(ctx);
-    baseScore = 0;
-    shownLevel = baseLevel;
+    game.board.score = total;
+    document.getElementById("overlay").hidden = true;
     game.draw();
     updateStatus();
     scheduleTick();
@@ -658,9 +735,10 @@ function scheduleTick()
 {
     timer = window.setTimeout(() => {
             game.update();
+            if (game.ended)
+                return endRound();
             updateStatus();
-            if (!game.ended)
-                scheduleTick();
+            scheduleTick();
         }, tickDelay(currentLevel()));
 }
 
@@ -670,20 +748,17 @@ function main()
     resizeBoard();
     window.addEventListener("resize", resizeBoard);
 
-    startGame();
+    startRound();
     setPalette("random");
     setStyle("round");
     setupSpeedSlider();
+    setupTouch();
 
     document.addEventListener("click", (e) => {
         const button = e.target.closest("button");
         if (!button)
             return;
-        for (let kind of ["action", "command"])
-        {
-            if (button.dataset[kind])
-                runCommand(kind, button.dataset[kind]);
-        }
+        runCommand("command", button.dataset.command);
         const slider = document.getElementById("speedSlider");
         if (button.id == "level" && !slider.hidden && e.detail == 0) // opened from the keyboard
             slider.focus();

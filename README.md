@@ -17,11 +17,22 @@ https://syu.github.io/JsTetris/FirstJs.html
 | D / B / R | Default / Blue / Random colors |
 | 1 – 5 | Block style: Simple, Dark, Light, Round, Alternative |
 
-On touch screens, on-screen buttons appear under the board.
+On touch screens, use the board itself:
+
+| Gesture | Action |
+|---|---|
+| Tap | Rotate |
+| Drag left / right | Move left / right |
+| Drag down | Move down |
+| Quick swipe down | Drop |
 
 ## Speed
 
 The game speeds up every 5 cleared lines, from speed 1 (1 row per second) up to speed 10 (about 10 rows per second). Press the speed number above the board to pick a speed yourself; the game keeps speeding up from there.
+
+## Rounds
+
+When the blocks reach the top, the round ends but the game doesn't: the next round starts with an empty board, keeps your cleared lines, and begins 2 speeds slower (never below 1). Reload the page to start from zero.
 
 ## Run locally
 
