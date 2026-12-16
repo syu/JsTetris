@@ -27,6 +27,9 @@
                 gap: 16px;
             }
 
+            /* Inside another page, let that page's background show through */
+            .embedded body { background: none; }
+
             /* A tile mimics the game's "round" block style:
                outer outline, white gap, filled core and a light glint. */
             .tile {
@@ -51,38 +54,12 @@
                 background: rgba(255, 255, 255, .7);
             }
 
-            /* Title */
-            .title { display: flex; gap: 6px; margin: 0; }
-            .title .tile { width: clamp(30px, 8vw, 44px); aspect-ratio: 1; font-size: clamp(16px, 4.4vw, 24px); }
-            .title .tile:nth-child(1) { --c: var(--c1); }
-            .title .tile:nth-child(2) { --c: var(--c5); }
-            .title .tile:nth-child(3) { --c: var(--c7); }
-            .title .tile:nth-child(4) { --c: var(--c2); }
-            .title .tile:nth-child(5) { --c: var(--c4); }
-            .title .tile:nth-child(6) { --c: var(--c6); }
-            .title .tile:nth-child(7) { --c: var(--c3); }
-
             /* Layout */
-            .layout {
-                display: flex;
-                gap: 16px;
-                width: 100%;
-                max-width: 900px;
-                align-items: flex-start;
-                justify-content: center;
-            }
             .board-column {
-                flex: 1 1 auto;
-                min-width: 0;
+                width: 100%;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
-                gap: 12px;
-            }
-            .side {
-                flex: 0 0 260px;
-                display: flex;
-                flex-direction: column;
                 gap: 12px;
             }
             .card {
@@ -91,16 +68,10 @@
                 box-shadow: 0 6px 20px rgba(60, 110, 130, .12);
                 padding: 12px;
             }
-            .card h3 {
-                margin: 0 0 10px;
-                font-size: 12px;
-                letter-spacing: .12em;
-                text-transform: uppercase;
-                color: var(--ink-soft);
-            }
 
             /* Board */
-            .board-card { position: relative; padding: 10px; }
+            .board-card { padding: 10px; }
+            .board { position: relative; }
             #mainCanvas {
                 display: block;
                 background: #fff;
@@ -109,7 +80,7 @@
             }
             .overlay {
                 position: absolute;
-                inset: 10px;
+                inset: 0;
                 border-radius: 8px;
                 background: rgba(255, 255, 255, .82);
                 backdrop-filter: blur(2px);
@@ -124,34 +95,28 @@
             .overlay h2 { margin: 0; font-size: 28px; }
             .overlay p { margin: 0; color: var(--ink-soft); }
 
-            /* Score */
-            .score { display: flex; align-items: center; justify-content: space-between; }
-            .score h3 { margin: 0; }
-            .score .tile { --c: var(--c7); min-width: 64px; height: 44px; padding: 0 12px; font-size: 22px; }
-
-            /* Speed */
-            .speed-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-            .speed-head h3 { margin: 0; }
-            .speed-head .tile { --c: var(--c1); min-width: 64px; height: 44px; padding: 0 12px; font-size: 22px; }
-            .meter { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
-            .meter i {
-                aspect-ratio: 1;
-                border-radius: 4px;
-                background: #eef5f7;
-                border: 2px solid #e2eef1;
+            /* Status line; takes its width from the board, never the other way round */
+            .status {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                width: 0;
+                min-width: 100%;
+                height: 32px;
+                margin-bottom: 8px;
+                font-size: 14px;
+                color: var(--ink-soft);
+                white-space: nowrap;
             }
-            .meter i.on { background: var(--m); border-color: var(--m); box-shadow: inset 0 0 0 1.5px #fff; }
-            .meter i:nth-child(1), .meter i:nth-child(2)  { --m: #9ED894; }
-            .meter i:nth-child(3), .meter i:nth-child(4)  { --m: var(--c7); }
-            .meter i:nth-child(5), .meter i:nth-child(6)  { --m: var(--c1); }
-            .meter i:nth-child(7), .meter i:nth-child(8)  { --m: #6699CC; }
-            .meter i:nth-child(9), .meter i:nth-child(10) { --m: #6666CC; }
-            .speed-info { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--ink-soft); }
-            .speed-info strong { color: var(--ink); }
+            .status strong { font-size: 18px; color: var(--ink); }
+            .speed { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1; min-width: 0; }
+            .speed .btn { --c: var(--c1); flex: none; width: 38px; height: 32px; padding: 0; font-size: 16px; }
+            .speed.open > span { display: none; }
+            #speedSlider { flex: 1; min-width: 0; max-width: 200px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+            #speedSlider[hidden] { display: none; }
             @keyframes level-up {
-                0%   { transform: scale(1);    box-shadow: 0 6px 20px rgba(60, 110, 130, .12); }
-                30%  { transform: scale(1.04); box-shadow: 0 0 0 4px var(--c7), 0 8px 26px rgba(60, 110, 130, .2); }
-                100% { transform: scale(1);    box-shadow: 0 6px 20px rgba(60, 110, 130, .12); }
+                30% { transform: scale(1.25); }
             }
             .level-up { animation: level-up .7s ease-out; }
 
@@ -168,39 +133,6 @@
             .btn:focus-visible { outline: 3px solid var(--c6); outline-offset: 2px; }
             .btn-primary { --c: var(--c7); font-size: 16px; padding: 10px 22px; }
 
-            .options { display: grid; gap: 6px; }
-            .options + h3 { margin-top: 14px; }
-            .option {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                width: 100%;
-                padding: 6px 8px;
-                background: #f6fbfc;
-                border: 2px solid transparent;
-                border-radius: 10px;
-                text-align: left;
-                font-size: 14px;
-            }
-            .option:hover { background: #eaf5f8; }
-            .option.active { border-color: var(--c1); background: #eef8fb; }
-            .option:focus-visible { outline: 3px solid var(--c6); outline-offset: 1px; }
-            .option canvas { flex: none; }
-            .option .label { flex: 1; }
-            .option kbd { font-size: 11px; height: 22px; min-width: 22px; }
-
-            /* Key help */
-            .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 14px; }
-            kbd.tile {
-                --c: var(--c2);
-                font-family: inherit;
-                font-size: 12px;
-                height: 28px;
-                min-width: 28px;
-                padding: 0 8px;
-            }
-            kbd.tile::before { top: 4px; left: 4px; width: 5px; }
-
             /* Touch controls */
             .touch { display: none; gap: 8px; }
             .touch .btn { --c: var(--c2); width: 56px; height: 56px; padding: 0; font-size: 22px; }
@@ -208,24 +140,26 @@
 
             @media (pointer: coarse) {
                 .touch { display: flex; }
-                .keys-card { display: none; }
-            }
-            @media (max-width: 680px) {
-                body { padding: 12px; gap: 12px; }
-                .layout { flex-direction: column; align-items: center; }
-                .side { flex-basis: auto; width: 100%; max-width: 420px; }
             }
         </style>
+        <script>
+            if (window.parent != window)
+                document.documentElement.classList.add("embedded");
+        </script>
         <script src="First.js"></script>
     </head>
     <body onload="main()">
-        <h1 class="title" aria-label="Tetris">
-            <span class="tile">T</span><span class="tile">E</span><span class="tile">T</span><span class="tile">R</span><span class="tile">I</span><span class="tile">S</span>
-        </h1>
-
-        <main class="layout">
-            <div class="board-column">
-                <div class="card board-card">
+        <main class="board-column" aria-label="Tetris">
+            <div class="card board-card">
+                <div class="status">
+                    <span>Lines <strong id="score">0</strong></span>
+                    <div class="speed" id="speed">
+                        <span>Speed</span>
+                        <input type="range" id="speedSlider" min="1" max="10" value="1" aria-label="Speed" hidden>
+                        <button class="tile btn" id="level" data-command="speed" aria-label="Change speed" aria-expanded="false">1</button>
+                    </div>
+                </div>
+                <div class="board">
                     <canvas id="mainCanvas" width="250" height="500"></canvas>
                     <div class="overlay" id="overlay" hidden>
                         <h2>Game over</h2>
@@ -233,60 +167,14 @@
                         <button class="tile btn btn-primary" data-command="restart">Play again</button>
                     </div>
                 </div>
-                <div class="touch" id="touch">
-                    <button class="tile btn" data-action="left" aria-label="Move left">&#9664;</button>
-                    <button class="tile btn" data-action="rotate" aria-label="Rotate">&#10227;</button>
-                    <button class="tile btn" data-action="down" aria-label="Move down">&#9660;</button>
-                    <button class="tile btn" data-action="right" aria-label="Move right">&#9654;</button>
-                    <button class="tile btn" data-action="drop">Drop</button>
-                </div>
             </div>
-
-            <aside class="side">
-                <div class="card score">
-                    <h3>Lines</h3>
-                    <span class="tile" id="score">0</span>
-                </div>
-
-                <div class="card" id="speedCard">
-                    <div class="speed-head">
-                        <h3>Speed</h3>
-                        <span class="tile" id="level">1</span>
-                    </div>
-                    <div class="meter" id="speedMeter" aria-hidden="true"></div>
-                    <div class="speed-info">
-                        <span><strong id="rowsPerSecond">1.0</strong> rows/s</span>
-                        <span id="nextLevel"></span>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <h3>Colors</h3>
-                    <div class="options">
-                        <button class="option" data-palette="default"><canvas class="swatch"></canvas><span class="label">Default</span><kbd class="tile">D</kbd></button>
-                        <button class="option" data-palette="blue"><canvas class="swatch"></canvas><span class="label">Blue</span><kbd class="tile">B</kbd></button>
-                        <button class="option" data-palette="random"><canvas class="swatch"></canvas><span class="label">Random</span><kbd class="tile">R</kbd></button>
-                    </div>
-                    <h3>Block style</h3>
-                    <div class="options">
-                        <button class="option" data-style="simple"><canvas class="swatch"></canvas><span class="label">Simple</span><kbd class="tile">1</kbd></button>
-                        <button class="option" data-style="dark"><canvas class="swatch"></canvas><span class="label">Dark</span><kbd class="tile">2</kbd></button>
-                        <button class="option" data-style="light"><canvas class="swatch"></canvas><span class="label">Light</span><kbd class="tile">3</kbd></button>
-                        <button class="option" data-style="round"><canvas class="swatch"></canvas><span class="label">Round</span><kbd class="tile">4</kbd></button>
-                        <button class="option" data-style="shadow"><canvas class="swatch"></canvas><span class="label">Alternative</span><kbd class="tile">5</kbd></button>
-                    </div>
-                </div>
-
-                <div class="card keys-card">
-                    <h3>Controls</h3>
-                    <div class="keys">
-                        <kbd class="tile">&uarr;</kbd><span>Rotate</span>
-                        <kbd class="tile">&larr; &rarr;</kbd><span>Move left / right</span>
-                        <kbd class="tile">&darr;</kbd><span>Move down</span>
-                        <kbd class="tile">Space</kbd><span>Drop</span>
-                    </div>
-                </div>
-            </aside>
+            <div class="touch" id="touch">
+                <button class="tile btn" data-action="left" aria-label="Move left">&#9664;</button>
+                <button class="tile btn" data-action="rotate" aria-label="Rotate">&#10227;</button>
+                <button class="tile btn" data-action="down" aria-label="Move down">&#9660;</button>
+                <button class="tile btn" data-action="right" aria-label="Move right">&#9654;</button>
+                <button class="tile btn" data-action="drop">Drop</button>
+            </div>
         </main>
     </body>
 </html>

@@ -493,13 +493,15 @@ var game = null;
 var ctx = null;
 var timer = null;
 var shownLevel = 1;
+var baseLevel = 1; // speed picked with the slider
+var baseScore = 0; // lines already cleared when it was picked
 
 const LinesPerLevel = 5;
 const MaxLevel = 10;
 
 function currentLevel()
 {
-    return Math.min(MaxLevel, 1 + Math.floor(game.board.score / LinesPerLevel));
+    return Math.min(MaxLevel, baseLevel + Math.floor((game.board.score - baseScore) / LinesPerLevel));
 }
 
 // 1000ms per row at level 1, down to ~100ms at level 10
@@ -508,61 +510,52 @@ function tickDelay(level)
     return Math.round(1000 * Math.pow(0.775, level - 1));
 }
 
-// Draws a row of blocks into a small canvas using the game's own block renderer
-function drawSwatch(canvas, colors, cell)
-{
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = colors.length * cell * dpr;
-    canvas.height = cell * dpr;
-    canvas.style.width = colors.length * cell + "px";
-    canvas.style.height = cell + "px";
-    const swatchCtx = canvas.getContext("2d");
-    swatchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const savedScale = Scale;
-    Scale = cell;
-    colors.forEach((color, x) => drawItemImpl(new Item(swatchCtx, new Point(x, 0)), color));
-    Scale = savedScale;
-}
-
-function drawSwatches()
-{
-    for (let button of document.querySelectorAll("[data-palette]"))
-    {
-        let colors = Palettes[button.dataset.palette];
-        colors = colors ? [colors[0], colors[3], colors[6]] : [0, 1, 2].map(() => Rgb.random().toColor());
-        drawSwatch(button.querySelector("canvas"), colors, 22);
-    }
-    const sample = (Colors || ColorsDefault)[0];
-    for (let button of document.querySelectorAll("[data-style]"))
-    {
-        const savedImpl = drawItemImpl;
-        drawItemImpl = Styles[button.dataset.style];
-        drawSwatch(button.querySelector("canvas"), [sample], 22);
-        drawItemImpl = savedImpl;
-    }
-}
-
-function markActive(group, name)
-{
-    for (let button of document.querySelectorAll(`[data-${group}]`))
-        button.classList.toggle("active", button.dataset[group] == name);
-}
-
 function setPalette(name)
 {
     Colors = Palettes[name];
-    markActive("palette", name);
-    drawSwatches();
     game.draw();
 }
 
 function setStyle(name)
 {
     drawItemImpl = Styles[name];
-    markActive("style", name);
-    drawSwatches();
     game.draw();
+}
+
+// The game keeps speeding up from the picked speed
+function setSpeed(level)
+{
+    baseLevel = level;
+    baseScore = game.board.score;
+    shownLevel = level;
+    updateStatus();
+}
+
+function toggleSpeedSlider(open)
+{
+    document.getElementById("speedSlider").hidden = !open;
+    document.getElementById("speed").classList.toggle("open", open);
+    document.getElementById("level").setAttribute("aria-expanded", open);
+}
+
+function setupSpeedSlider()
+{
+    const slider = document.getElementById("speedSlider");
+    let byPointer = false;
+    slider.addEventListener("input", () => setSpeed(Number(slider.value)));
+    slider.addEventListener("pointerdown", () => { byPointer = true; });
+    slider.addEventListener("keydown", (e) => {
+        byPointer = false;
+        e.stopPropagation(); // arrows move the slider here, not the shape
+        if (e.code == "Enter" || e.code == "Escape")
+            toggleSpeedSlider(false);
+    });
+    // Hide once the mouse or finger is released, so the keys go back to the game
+    for (let type of ["change", "click"])
+        slider.addEventListener(type, () => {
+            if (byPointer)
+                toggleSpeedSlider(false);
+        });
 }
 
 function runCommand(kind, name)
@@ -578,33 +571,32 @@ function runCommand(kind, name)
         setStyle(name);
     else if (kind == "command" && name == "restart")
         startGame();
+    else if (kind == "command" && name == "speed")
+        toggleSpeedSlider(document.getElementById("speedSlider").hidden);
 }
 
 function updateStatus()
 {
     const level = currentLevel();
     document.getElementById("score").textContent = game.board.score;
-    document.getElementById("finalScore").textContent = game.board.score;
-    document.getElementById("finalLevel").textContent = level;
-    document.getElementById("overlay").hidden = !game.ended;
+    const overlay = document.getElementById("overlay");
+    if (overlay.hidden) // keep the final result if the speed is changed after the game
+    {
+        document.getElementById("finalScore").textContent = game.board.score;
+        document.getElementById("finalLevel").textContent = level;
+    }
+    overlay.hidden = !game.ended;
 
-    document.getElementById("level").textContent = level;
-    document.getElementById("rowsPerSecond").textContent = (1000 / tickDelay(level)).toFixed(1);
-    document.getElementById("nextLevel").textContent = level >= MaxLevel
-        ? "Top speed!"
-        : `${LinesPerLevel - game.board.score % LinesPerLevel} lines to speed ${level + 1}`;
-
-    const meter = document.getElementById("speedMeter");
-    if (meter.children.length != MaxLevel)
-        meter.innerHTML = "<i></i>".repeat(MaxLevel);
-    [...meter.children].forEach((cell, index) => cell.classList.toggle("on", index < level));
+    const button = document.getElementById("level");
+    button.textContent = level;
+    button.setAttribute("aria-label", `Speed ${level}, change`);
+    document.getElementById("speedSlider").value = level;
 
     if (level > shownLevel)
     {
-        const card = document.getElementById("speedCard");
-        card.classList.remove("level-up");
-        void card.offsetWidth; // restart the animation
-        card.classList.add("level-up");
+        button.classList.remove("level-up");
+        void button.offsetWidth; // restart the animation
+        button.classList.add("level-up");
     }
     shownLevel = level;
 }
@@ -617,11 +609,12 @@ function resizeBoard()
     const card = canvas.closest(".board-card");
     const touch = document.getElementById("touch");
 
-    const chrome = card.offsetHeight - canvas.clientHeight; // card padding + canvas border
+    const chrome = card.offsetHeight - canvas.clientHeight; // card padding + status line + canvas border
+    const chromeWidth = card.offsetWidth - canvas.clientWidth;
     const touchHeight = touch.offsetHeight ? touch.offsetHeight + 12 : 0;
     const top = card.getBoundingClientRect().top + window.scrollY;
     const availableHeight = window.innerHeight - top - chrome - touchHeight - 16;
-    const availableWidth = column.clientWidth - chrome;
+    const availableWidth = column.clientWidth - chromeWidth;
 
     Scale = Math.max(12, Math.floor(Math.min(availableWidth / BoardSize.x, availableHeight / BoardSize.y)));
 
@@ -641,7 +634,8 @@ function startGame()
     if (timer)
         window.clearTimeout(timer);
     game = new Game(ctx);
-    shownLevel = 1;
+    baseScore = 0;
+    shownLevel = baseLevel;
     game.draw();
     updateStatus();
     scheduleTick();
@@ -667,23 +661,27 @@ function main()
     startGame();
     setPalette("random");
     setStyle("round");
+    setupSpeedSlider();
 
     document.addEventListener("click", (e) => {
         const button = e.target.closest("button");
         if (!button)
             return;
-        for (let kind of ["action", "palette", "style", "command"])
+        for (let kind of ["action", "command"])
         {
             if (button.dataset[kind])
                 runCommand(kind, button.dataset[kind]);
         }
-        if (!button.dataset.command)
+        const slider = document.getElementById("speedSlider");
+        if (button.id == "level" && !slider.hidden && e.detail == 0) // opened from the keyboard
+            slider.focus();
+        else
             button.blur(); // keep Space/arrows for the game, not the focused button
     });
 
     document.addEventListener("keydown", (e) => {
         const binding = KeyBindings[e.code];
-        if (!binding)
+        if (!binding || e.ctrlKey || e.metaKey || e.altKey) // leave Ctrl+R etc. to the browser
             return;
         e.preventDefault();
         runCommand(...binding);
