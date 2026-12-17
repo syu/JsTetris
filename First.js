@@ -383,6 +383,7 @@ class Board
             0,
             this.size.x*Scale,
             this.size.y*Scale);
+        this.drawGrid(ctx);
 
         for (let y = 0; y < this.size.y; ++y)
         {
@@ -397,6 +398,16 @@ class Board
         }
     }
     
+    // Tiny dots at the cell corners show which columns a shape is above
+    drawGrid(ctx)
+    {
+        const dot = 2;
+        ctx.fillStyle = getComputedStyle(ctx.canvas).getPropertyValue("--grid"); // follows the light or dark mode
+        for (let y = 1; y < this.size.y; ++y)
+            for (let x = 1; x < this.size.x; ++x)
+                ctx.fillRect(x*Scale - dot/2, y*Scale - dot/2, dot, dot);
+    }
+
     isOnBoard(point)
     {
         return point.x >= 0 && point.x < this.size.x &&
