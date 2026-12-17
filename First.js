@@ -188,7 +188,7 @@ const Shapes = [new Shape([[new Point(0,0),  new Point(1, 0), new Point(0, 1), n
                            [new Point(0,-1), new Point(0, 0), new Point(0, 1), new Point(1, 0)]]),
                  new Shape([[new Point(-1,0), new Point(0, 0), new Point(1, 0), new Point(2, 0)],
                            [new Point(0,-1), new Point(0, 0), new Point(0, 1), new Point(0, 2)]])];
-const BoardSize = new Point( 10, 20 );
+const BoardSize = new Point( 12, 22 );
 var Scale = 10;
 const BaseScale = 25; // block decoration sizes are designed for 25px cells
 const EmptyColor = "white";
@@ -435,7 +435,7 @@ class Game
         let index = Math.floor(Math.random() * Shapes.length);
         this.shape = Shapes[index].clone();
         this.shape.color = chooseColor(index);
-        this.shape.move(new Point(4, 0))
+        this.shape.move(new Point(Math.floor(BoardSize.x / 2) - 1, 0));
         this.shapeId = Symbol(); // moving replaces this.shape, the id stays
     }
 

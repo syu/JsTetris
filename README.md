@@ -1,10 +1,10 @@
-# JsTetris
+# Simplop
 
-A small Tetris game written in plain JavaScript and drawn on an HTML canvas.
+Simple yet fun. A falling-block puzzle game written in plain JavaScript and drawn on an HTML canvas.
 
-## ▶ [Play online](https://syu.github.io/JsTetris/FirstJs.html)
+## ▶ [Play online](https://syu.github.io/Simplop/)
 
-https://syu.github.io/JsTetris/FirstJs.html
+https://syu.github.io/Simplop/
 
 ## Controls
 
@@ -36,7 +36,7 @@ When the blocks reach the top, the round ends but the game doesn't: the next rou
 
 ## Run locally
 
-No build step is needed: clone the repo and open `FirstJs.html` in a browser.
+No build step is needed: clone the repo and open `index.html` in a browser.
 
 You can also serve the folder with a local web server:
 
@@ -44,4 +44,8 @@ You can also serve the folder with a local web server:
 python -m http.server 8123
 ```
 
-Then open http://localhost:8123/FirstJs.html
+Then open http://localhost:8123/
+
+## License
+
+[MIT](LICENSE)
