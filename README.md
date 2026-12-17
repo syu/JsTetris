@@ -26,6 +26,10 @@ On touch screens, use the board itself:
 | Drag down | Move down |
 | Quick swipe down | Drop |
 
+## Shapes
+
+Shapes have 3, 4 or 5 squares, and each size comes up equally often. The big ones leave gaps, the small ones help fill them.
+
 ## Speed
 
 The game speeds up every 5 cleared lines, from speed 1 (1 row per second) up to speed 10 (about 10 rows per second). Press the speed number above the board to pick a speed yourself; the game keeps speeding up from there.

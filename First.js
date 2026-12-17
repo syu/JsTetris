@@ -73,10 +73,10 @@ class Rgb
     }
 };
 
-function chooseColor(index) 
+function chooseColor()
 {
     if (Colors)
-        return Colors[index];
+        return Colors[Math.floor(Math.random() * Colors.length)];
     let rgb;
     do
         rgb = Rgb.random();
@@ -169,7 +169,32 @@ class Shape
     }
 }
 
-const Shapes = [new Shape([[new Point(0,0),  new Point(1, 0), new Point(0, 1), new Point(1, 1)]]),                
+// Makes a shape with all its turns from a drawing in a square box
+function drawnShape(...rows)
+{
+    const size = rows.length;
+    const top = rows.findIndex((row) => row.includes("#")); // the shape appears at the top of the board
+    const left = Math.floor((size - 1) / 2);
+    const turns = [];
+    let turn = rows;
+    do
+    {
+        const data = [];
+        for (let y = 0; y < size; ++y)
+            for (let x = 0; x < size; ++x)
+                if (turn[y][x] == "#")
+                    data.push(new Point(x - left, y - top));
+        turns.push(data);
+        turn = turn.map((_, y) => turn.map((_, x) => turn[size - 1 - x][y]).join(""));
+    }
+    while (turn.join() != rows.join()); // until it looks the same again
+    return new Shape(turns);
+}
+
+const Shapes3 = [drawnShape("...", "###", "..."),
+                 drawnShape("#.", "##")];
+// Not drawn, because the zigzags and the long bar have 2 turns here and would get 4
+const Shapes4 = [new Shape([[new Point(0,0),  new Point(1, 0), new Point(0, 1), new Point(1, 1)]]),                
                 new Shape([[new Point(-1,0), new Point(0, 0), new Point(0, 1), new Point(1, 1)],        
                            [new Point(1,0), new Point(0, 1), new Point(1, 1), new Point(0, 2)]]),
                 new Shape([[new Point(-1,1), new Point(0, 0), new Point(0, 1), new Point(1, 0)],
@@ -188,6 +213,14 @@ const Shapes = [new Shape([[new Point(0,0),  new Point(1, 0), new Point(0, 1), n
                            [new Point(0,-1), new Point(0, 0), new Point(0, 1), new Point(1, 0)]]),
                  new Shape([[new Point(-1,0), new Point(0, 0), new Point(1, 0), new Point(2, 0)],
                            [new Point(0,-1), new Point(0, 0), new Point(0, 1), new Point(0, 2)]])];
+// Shapes that can't be turned into their mirror image come in both versions
+const Shapes5 = [drawnShape("###", "##.", "..."), drawnShape("###", ".##", "..."),
+                 drawnShape("#..", "#..", "###"),
+                 drawnShape("#.#", "###", "..."),
+                 drawnShape("....", "###.", "..##", "...."), drawnShape("....", ".###", "##..", "...."),
+                 drawnShape("#..", "##.", ".##"),
+                 drawnShape("##.", ".#.", ".##"), drawnShape(".##", ".#.", "##.")];
+const ShapesBySize = [Shapes3, Shapes4, Shapes5]; // every size comes up equally often
 const BoardSize = new Point( 12, 22 );
 var Scale = 10;
 const BaseScale = 25; // block decoration sizes are designed for 25px cells
@@ -374,14 +407,9 @@ class Board
     {
         for (let point of shape.data())
         {
-            if (!this.isOnBoard(point))
-            {
-                if (point.y < 0) // allow exit on top
-                    continue;
-                else
-                    return true;
-            }
-            if (this.getData(point) != EmptyColor)
+            if (point.x < 0 || point.x >= this.size.x || point.y >= this.size.y)
+                return true;
+            if (point.y >= 0 && this.getData(point) != EmptyColor) // above the top is free
                 return true;
         }
         return false;
@@ -432,9 +460,9 @@ class Game
 
     createShare()
     {
-        let index = Math.floor(Math.random() * Shapes.length);
-        this.shape = Shapes[index].clone();
-        this.shape.color = chooseColor(index);
+        const shapes = ShapesBySize[Math.floor(Math.random() * ShapesBySize.length)];
+        this.shape = shapes[Math.floor(Math.random() * shapes.length)].clone();
+        this.shape.color = chooseColor();
         this.shape.move(new Point(Math.floor(BoardSize.x / 2) - 1, 0));
         this.shapeId = Symbol(); // moving replaces this.shape, the id stays
     }
