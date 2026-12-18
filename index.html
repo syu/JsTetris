@@ -103,6 +103,7 @@
 
             /* Status line; takes its width from the board, never the other way round */
             .status {
+                position: relative; /* the help note hangs below it */
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -121,6 +122,49 @@
             .speed.open > span { display: none; }
             #speedSlider { flex: 1; min-width: 0; max-width: 200px; margin: 0; accent-color: var(--ink); cursor: pointer; }
             #speedSlider[hidden] { display: none; }
+
+            /* Help: a small "?" whose note opens over the board on hover, tap or keyboard focus */
+            .help-mark {
+                flex: none;
+                width: 20px; height: 20px;
+                padding: 0;
+                border: 1.5px solid currentColor;
+                border-radius: 50%;
+                background: none;
+                color: var(--ink-soft);
+                font-size: 12px;
+                font-weight: 700;
+                line-height: 1;
+                cursor: help;
+            }
+            .help-mark:hover, .help-mark:focus-visible { color: var(--ink); }
+            .help {
+                position: absolute;
+                top: 100%;
+                margin-top: 4px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: max(100%, min(300px, 100vw - 32px)); /* wider than a board that is too narrow to read on */
+                z-index: 1; /* above the end-of-round screen */
+                padding: 10px 12px;
+                border: 2px solid var(--outline);
+                border-radius: 8px;
+                background: var(--bg);
+                color: var(--ink);
+                font-size: 13px;
+                line-height: 1.35;
+                white-space: normal;
+                pointer-events: none;
+                display: none;
+            }
+            .help-mark:focus-visible ~ .help { display: block; }
+            @media (hover: hover) {
+                .help-mark:hover ~ .help { display: block; }
+            }
+            .help.open { display: block; pointer-events: auto; } /* opened by a tap, see setupHelp */
+            .help ul { margin: 0; padding-left: 16px; }
+            .help li + li { margin-top: 5px; }
+            .help strong { font-size: inherit; }
             @keyframes level-up {
                 30% { transform: scale(1.25); }
             }
@@ -136,7 +180,7 @@
             }
             .btn:hover { filter: brightness(1.04) saturate(1.15); }
             .btn:active { transform: scale(.95); }
-            .btn:focus-visible { outline: 3px solid var(--c6); outline-offset: 2px; }
+            .btn:focus-visible, .help-mark:focus-visible { outline: 3px solid var(--c6); outline-offset: 2px; }
             .btn-primary { --c: var(--c7); font-size: 16px; padding: 10px 22px; }
         </style>
         <script>
@@ -149,6 +193,18 @@
         <main class="board-column" aria-label="Simplop">
             <div class="game-box">
                 <div class="status">
+                    <button class="help-mark" id="helpMark" aria-label="How to play" aria-describedby="help">?</button>
+                    <div class="help" id="help" role="tooltip">
+                        <ul>
+                            <li>A shape <strong>falls through squares of its own color</strong> and merges with them. Only other colors, the walls and the floor stop it.</li>
+                            <li>A full line clears, whatever its colors.</li>
+                            <li>Shapes have 3, 4 or 5 squares.</li>
+                            <li>A full board only ends the round: the next one starts empty, a bit slower, and keeps your lines.</li>
+                            <li>The game speeds up every 5 lines. Press the speed number to change it.</li>
+                            <li>Keys: &larr; &rarr; move, &uarr; turn, &darr; down, Space drop.</li>
+                            <li>Touch: drag to move, tap to turn, swipe down to drop.</li>
+                        </ul>
+                    </div>
                     <span>Lines <strong id="score">0</strong></span>
                     <div class="speed" id="speed">
                         <span>Speed</span>

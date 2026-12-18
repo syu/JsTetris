@@ -669,6 +669,17 @@ function setupSpeedSlider()
         });
 }
 
+// A touch screen has no hover: a tap on the "?" opens the help note, the next tap anywhere closes it
+function setupHelp()
+{
+    const help = document.getElementById("help");
+    const mark = document.getElementById("helpMark");
+    document.addEventListener("pointerdown", (e) => {
+        const opens = e.pointerType != "mouse" && e.target == mark && !help.classList.contains("open");
+        help.classList.toggle("open", opens);
+    });
+}
+
 function runCommand(kind, name)
 {
     if (kind == "action")
@@ -836,6 +847,7 @@ function main()
     setStyle("round");
     setupSpeedSlider();
     setupTouch();
+    setupHelp();
 
     document.addEventListener("click", (e) => {
         const button = e.target.closest("button");
