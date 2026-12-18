@@ -590,10 +590,12 @@ var shownLevel = 1;
 var baseLevel = 1; // speed picked with the slider or set for the next round
 var baseScore = 0; // lines already cleared when it was set
 var roundsEnded = 0;
+var roundEndTime = 0; // same clock as event.timeStamp
 
 const LinesPerLevel = 5;
 const MaxLevel = 10;
 const RoundSpeedDrop = 2; // the next round starts this much slower
+const RestartDelay = 500; // ms the end screen ignores Space, so a drop meant for the game doesn't skip it
 
 const QuickTouch = 300; // ms; a longer touch is a drag, not a tap or a drop swipe
 const TapDistance = 10; // px the finger may slip during a tap
@@ -794,6 +796,7 @@ function endRound()
     document.getElementById("finalLevel").textContent = level;
     document.getElementById("overlay").hidden = false;
     roundsEnded++;
+    roundEndTime = performance.now();
     setSpeed(Math.max(1, level - RoundSpeedDrop));
 }
 
@@ -851,6 +854,12 @@ function main()
         if (!binding || e.ctrlKey || e.metaKey || e.altKey) // leave Ctrl+R etc. to the browser
             return;
         e.preventDefault();
+        if (game.ended && e.code == "Space") // on the end screen Space starts the next round
+        {
+            if (!e.repeat && e.timeStamp - roundEndTime >= RestartDelay)
+                startRound();
+            return;
+        }
         runCommand(...binding);
     });
 }
