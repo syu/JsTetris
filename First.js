@@ -2,7 +2,9 @@
 
 const ColorsDefault = ["#83BCD4", "#A4D1E0", "#B1DEE0", "#D6F7D2", "#BEE8B7", "#89AAC0", "#66CDAA" ];
 const ColorsBlue =    ["#66CCCC", "#66BBCC", "#66AACC", "#6699CC", "#6688CC", "#6677CC", "#6666CC"];
-var Colors = null;
+const ColorCount = 10; // colors made up for a game
+const MinColorDistance = 160; // colors closer than this look too similar, see Rgb.distance
+const MaxColorReplacements = 1000; // usually about 35 are enough
 
 class Rgb
 {
@@ -63,6 +65,16 @@ class Rgb
         return 0.299*this.r + 0.587*this.g + 0.114*this.b;
     }
 
+    // How different two colors look ("redmean", cheaper than a real color space and close enough)
+    distance(other)
+    {
+        const red = (this.r + other.r) / 2;
+        const dr = this.r - other.r;
+        const dg = this.g - other.g;
+        const db = this.b - other.b;
+        return Math.sqrt((2 + red/256)*dr*dr + 4*dg*dg + (2 + (255 - red)/256)*db*db);
+    }
+
     static random()
     {
         let result = new Rgb();
@@ -73,15 +85,47 @@ class Rgb
     }
 };
 
-function chooseColor()
+function randomVisibleRgb()
 {
-    if (Colors)
-        return Colors[Math.floor(Math.random() * Colors.length)];
     let rgb;
     do
         rgb = Rgb.random();
     while (rgb.brightness() < 100 || rgb.brightness() > 220); // hard to see on the dark or the light page
-    return rgb.toColor();
+    return rgb;
+}
+
+// Random colors that are easy to tell apart, because shapes fall through their own color:
+// picks them all, then replaces any that is too close to an earlier one until none is
+function randomColors(count)
+{
+    for (;;)
+    {
+        const colors = Array.from({ length: count }, randomVisibleRgb);
+        const isTooClose = (i) => colors.slice(0, i).some((other) => colors[i].distance(other) < MinColorDistance);
+        let i = 1;
+        let replaced = 0;
+        while (i < count && replaced < MaxColorReplacements)
+        {
+            if (isTooClose(i))
+            {
+                colors[i] = randomVisibleRgb();
+                ++replaced;
+            }
+            else
+                ++i;
+        }
+        if (i == count)
+            return colors.map((rgb) => rgb.toColor());
+        // the earlier colors left no room for the rest, so start over
+    }
+}
+
+const Palettes = { default: ColorsDefault, blue: ColorsBlue, random: randomColors(ColorCount) };
+var Colors = Palettes.random;
+
+function chooseColor()
+{
+    return Colors[Math.floor(Math.random() * Colors.length)];
 };
 
 class Point
@@ -414,13 +458,18 @@ class Board
                point.y >= 0 && point.y < this.size.y;
     }
 
+    // A shape is stopped by the walls, the floor and squares of other colors.
+    // It passes through squares of its own color and merges with them where it lands.
     hasIntersections(shape)
     {
         for (let point of shape.data())
         {
             if (point.x < 0 || point.x >= this.size.x || point.y >= this.size.y)
                 return true;
-            if (point.y >= 0 && this.getData(point) != EmptyColor) // above the top is free
+            if (point.y < 0) // above the top is free
+                continue;
+            const color = this.getData(point);
+            if (color != EmptyColor && color != shape.color)
                 return true;
         }
         return false;
@@ -517,7 +566,6 @@ class Game
         this.draw();
     }
 }
-const Palettes = { default: ColorsDefault, blue: ColorsBlue, random: null };
 const Styles = { simple: drawItemSimplest, dark: drawItemGradDark, light: drawItemGradLight,
                  round: drawItemRound, shadow: drawItemShadow };
 const Actions = {
@@ -782,7 +830,6 @@ function main()
     window.addEventListener("resize", resizeBoard);
 
     startRound();
-    setPalette("random");
     setStyle("round");
     setupSpeedSlider();
     setupTouch();
